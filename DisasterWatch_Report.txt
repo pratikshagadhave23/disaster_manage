@@ -1,0 +1,60 @@
+🚨 DisasterWatch: Project Overview & Architecture Report
+
+1. Project Overview
+DisasterWatch is a real-time, AI-powered emergency operations center and disaster monitoring platform. It actively aggregates live global disaster feeds and utilizes advanced Agentic AI to assess immediate localized threats based on the user's GPS coordinates. The platform is designed to cut through noise and provide users with actionable, verified safety alerts and situational awareness through a highly visual, 3D interactive map interface.
+
+--------------------------------------------------
+
+2. Core Features
+* Live Global Disaster Map: Real-time rendering of active global emergencies (earthquakes, floods, wildfires, etc.) mapped dynamically on a sleek dark-mode GIS interface.
+* Proximity Alerting System: Tracks user GPS coordinates to proactively calculate the Haversine distance to active disasters, triggering browser notifications and audio alarms if a threat breaches the user-defined safety radius.
+* AI Threat Prediction Engine: An advanced, tool-calling Agent that searches live news, local government portals, and global databases to assess the safety of the user's specific location, outputting structured threat assessments.
+* Real-Time Progress Streaming: A WebSocket connection streams the AI's "thought process" and data-retrieval steps live to the UI so users know exactly what operations are occurring behind the scenes.
+* Hallucination & Junk Data Guards: Strict backend validation layers ensure the AI only reports verifiable, active threats, actively filtering out false positives like "mock drills", "awareness portals", or generic news.
+* Premium 3D UI/UX: Built with an immersive "glassmorphism" design aesthetic, utilizing depth, perspective, ambient severity glows, and smooth transitions.
+
+--------------------------------------------------
+
+3. Technology Stack Breakdown
+
+Frontend (Client-Side)
+* React 18 & TypeScript: Core UI library and strict static typing for robust component architecture.
+* Vite: Next-generation, ultra-fast build tool and development server.
+* Zustand: Lightweight, modular state management (powering separate stores for Location, Predictions, Alerts, and Disasters).
+* React-Leaflet: Mapping library utilized for rendering the interactive map alongside free CARTO Dark Matter map tiles.
+* Framer Motion: Animation library driving the 3D card lifts, staggered list entrances, and smooth route transitions.
+* TanStack React Query: Manages asynchronous data fetching, background polling, and request caching for the standard REST endpoints.
+* Vanilla CSS: Used exclusively for ultimate control over complex 3D perspectives, CSS variables, and glassmorphism styling without relying on heavy frameworks.
+
+Backend (Server-Side)
+* Python 3.10+ & FastAPI: High-performance, asynchronous web framework powering the backend API and WebSockets.
+* LangChain: Orchestration framework for building the autonomous AI agent and chaining tools.
+* HuggingFace Serverless API (Qwen 2.5 72B Instruct): The primary Large Language Model providing deep reasoning, data structuring, and natural language understanding.
+* Tavily Search API: A specialized search engine built for AI agents, utilized to rapidly scrape and extract context from live news and official government sources (e.g., IMD, NDMA).
+* Native WebSockets: Facilitates bi-directional, persistent communication for live disaster updates and streaming AI progress steps.
+* Geopy (Nominatim): Handles forward and reverse geocoding to resolve coordinates into human-readable city structures.
+
+--------------------------------------------------
+
+4. System Architecture
+
+A. Data Aggregation Layer
+The backend utilizes Python asyncio background tasks to continuously poll multiple authoritative endpoints every 60 seconds:
+1. USGS (US Geological Survey): Pulls live GeoJSON data for global earthquakes.
+2. GDACS (Global Disaster Alert and Coordination System): Parses RSS XML feeds for multi-hazard alerts (cyclones, floods, droughts).
+3. ReliefWeb (UN OCHA): Hits REST APIs for verified humanitarian disaster response events.
+The system standardizes these disparate data formats into uniform DisasterEvent objects, deduplicates them, and stores them in a fast, in-memory Time-To-Live (TTL) cache.
+
+B. Client-Server Communication
+* Standard REST: The frontend uses standard HTTP GET requests (via TanStack Query) to fetch aggregated events and reverse-geocode locations.
+* Persistent WebSockets: 
+  - /ws/disasters: Pushes newly aggregated global events to the map.
+  - /ws/prediction: Opens an exclusive channel when a user requests an AI scan, allowing the server to stream real-time string messages detailing its execution state back to the UI progress tracker.
+
+C. Agentic AI Pipeline
+When a user initiates an "AI Prediction Scan", the following architectural flow executes:
+1. Geocoding: User coordinates are resolved to a physical City/Region.
+2. Parallel Execution: The backend utilizes asyncio.gather to concurrently execute three distinct Tavily AI Search tools: Localized news query, Global humanitarian database query, and India-specific official portal query.
+3. LLM Reasoning: The scraped context is dynamically injected into a heavily engineered system prompt and passed to the Qwen 72B model, which is instructed to output strict JSON.
+4. Guardrail Validation: Before returning the payload, the backend Python code intercepts the LLM output. It applies regex and keyword heuristics to strip out "junk" data and calculates the Haversine distance for each reported threat to ensure geographical accuracy.
+5. Delivery: The validated JSON is delivered to the frontend, rendered into the 3D Threat Cards, and cached to prevent duplicate expensive LLM calls.

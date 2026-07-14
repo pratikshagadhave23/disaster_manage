@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animated Architecture - Evaluator View</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            position: relative;
+            width: 1250px;
+            height: 850px;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            position: relative;
+            z-index: 20;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 36px;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #cbd5e1;
+            font-size: 18px;
+            margin-top: 10px;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 5px;
+            z-index: 30;
+            position: relative;
+        }
+
+        button {
+            background: linear-gradient(90deg, #ef4444, #f97316);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+            transition: all 0.2s ease;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6);
+        }
+
+        button i {
+            margin-right: 8px;
+        }
+
+        /* Nodes */
+        .node {
+            position: absolute;
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px 25px;
+            width: 260px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            z-index: 10;
+            text-align: center;
+        }
+
+        .node:hover {
+            transform: scale(1.05) translateY(-5px);
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        .node i.main-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .node h3 {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+            color: #f8fafc;
+        }
+
+        .node p {
+            margin: 0;
+            font-size: 14px;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        /* Tech Badges for Evaluator */
+        .tech-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 12px;
+        }
+        .badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 11px;
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+        .badge.react { border-color: #61dafb; color: #61dafb; }
+        .badge.python { border-color: #3b82f6; color: #93c5fd; }
+        .badge.ai { border-color: #a855f7; color: #d8b4fe; }
+        .badge.db { border-color: #10b981; color: #6ee7b7; }
+
+        /* Node Specific Styles */
+        #frontend { top: 200px; left: 60px; border-color: #3b82f6; }
+        #frontend i.main-icon { color: #3b82f6; filter: drop-shadow(0 0 5px #3b82f6); }
+        
+        #backend { top: 320px; left: 450px; width: 300px; border-color: #f59e0b; }
+        #backend i.main-icon { color: #f59e0b; filter: drop-shadow(0 0 5px #f59e0b); }
+        
+        #agent { top: 620px; left: 450px; width: 300px; border-color: #a855f7; }
+        #agent i.main-icon { color: #a855f7; filter: drop-shadow(0 0 5px #a855f7); }
+        
+        #external { top: 200px; right: 60px; border-color: #ec4899; }
+        #external i.main-icon { color: #ec4899; filter: drop-shadow(0 0 5px #ec4899); }
+        
+        #feeds { top: 480px; right: 60px; border-color: #10b981; }
+        #feeds i.main-icon { color: #10b981; filter: drop-shadow(0 0 5px #10b981); }
+
+        /* SVG Connections */
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        path.line {
+            fill: none;
+            stroke: rgba(148, 163, 184, 0.2);
+            stroke-width: 4;
+        }
+
+        .data-flow {
+            fill: none;
+            stroke-width: 6;
+            stroke-dasharray: 15 20;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .data-flow.active {
+            opacity: 1;
+            animation: flowDash 1s linear infinite;
+        }
+        
+        .data-flow.red { stroke: #ef4444; filter: drop-shadow(0 0 8px #ef4444); }
+        .data-flow.blue { stroke: #3b82f6; filter: drop-shadow(0 0 8px #3b82f6); }
+        .data-flow.purple { stroke: #a855f7; filter: drop-shadow(0 0 8px #a855f7); }
+        .data-flow.green { stroke: #10b981; filter: drop-shadow(0 0 8px #10b981); }
+
+        .data-flow.reverse { animation-direction: reverse; }
+
+        @keyframes flowDash {
+            from { stroke-dashoffset: 70; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Detail Modal */
+        #modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: #1e293b;
+            border: 2px solid #3b82f6;
+            padding: 40px;
+            border-radius: 20px;
+            width: 500px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 0 50px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+
+        #modal.active {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #modal i.modal-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        #modal h2 { margin-top: 0; font-size: 32px; }
+        #modal p { color: #cbd5e1; line-height: 1.6; font-size: 18px; text-align: left; }
+        
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 36px;
+            cursor: pointer;
+        }
+        .close-btn:hover { color: #f8fafc; }
+        
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 90;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .overlay.active { opacity: 1; pointer-events: auto; }
+
+        .flow-label {
+            position: absolute;
+            color: #fff;
+            font-size: 14px;
+            background: rgba(15, 23, 42, 0.9);
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 5;
+            font-weight: 600;
+        }
+        
+        /* Status Banner */
+        #status {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #3b82f6;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #60a5fa;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 80;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        #status.active { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>DisasterWatch Architecture Evaluation</h1>
+            <p>Interactive System Flow & Technology Stack Analysis</p>
+        </div>
+        
+        <div class="controls">
+            <button onclick="runSimulation()"><i class="fa-solid fa-play"></i> Simulate Disaster Event Flow</button>
+        </div>
+
+        <svg>
+            <defs>
+                <marker id="arrow-red" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto-start-reverse">
+                    <path d="M 0 0 L 6 3 L 0 6 z" fill="#ef4444" />
+                </marker>
+                <marker id="arrow-blue" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto-start-reverse">
+                    <path d="M 0 0 L 6 3 L 0 6 z" fill="#3b82f6" />
+                </marker>
+                <marker id="arrow-purple" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto-start-reverse">
+                    <path d="M 0 0 L 6 3 L 0 6 z" fill="#a855f7" />
+                </marker>
+                <marker id="arrow-green" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto-start-reverse">
+                    <path d="M 0 0 L 6 3 L 0 6 z" fill="#10b981" />
+                </marker>
+            </defs>
+
+            <!-- Static Flow Lines with Arrows -->
+            <path d="M 450 360 C 450 360, 320 360, 320 360" stroke="#ef4444" stroke-width="4" marker-start="url(#arrow-red)" fill="none" opacity="0.6" stroke-dasharray="8 8"></path>
+            <path d="M 320 390 C 320 390, 450 390, 450 390" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrow-blue)" fill="none" opacity="0.6"></path>
+
+            <path d="M 600 480 L 600 620" stroke="#a855f7" stroke-width="4" marker-end="url(#arrow-purple)" fill="none" opacity="0.6"></path>
+
+            <path d="M 750 670 C 1000 670, 1000 350, 930 350" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrow-blue)" fill="none" opacity="0.6"></path>
+            <path d="M 930 310 C 1050 310, 1050 710, 750 710" stroke="#a855f7" stroke-width="4" marker-end="url(#arrow-purple)" fill="none" opacity="0.6" stroke-dasharray="8 8"></path>
+
+            <path d="M 930 540 C 950 460, 850 410, 750 410" stroke="#10b981" stroke-width="4" marker-end="url(#arrow-green)" fill="none" opacity="0.6"></path>
+
+            <!-- Animated Data Flows -->
+            <path class="data-flow red reverse" id="flow-server-user" d="M 450 360 C 450 360, 320 360, 320 360"></path>
+            <path class="data-flow green reverse" id="flow-sensors-server" d="M 750 410 C 850 410, 950 460, 930 540"></path>
+            <path class="data-flow purple" id="flow-server-ai" d="M 600 480 L 600 620"></path>
+            <path class="data-flow blue reverse" id="flow-ai-intel" d="M 750 670 C 1000 670, 1000 350, 930 350"></path>
+        </svg>
+
+        <div class="flow-label" style="top: 380px; left: 320px;">Visual Alerts</div>
+        <div class="flow-label" style="top: 550px; left: 610px;">Threat Analysis</div>
+        <div class="flow-label" style="top: 480px; left: 950px;">Live Disaster Feed</div>
+
+        <!-- Human Readable Nodes with Evaluator Tech Badges -->
+        <div class="node" id="frontend" onclick="openModal('Emergency Dashboard', 'fa-desktop', '#3b82f6', 'This is the interactive client application. It maps real-time disasters over CARTO dark matter tiles, tracks user GPS location, and pushes live UI alerts without refreshing the page.')">
+            <i class="fa-solid fa-desktop main-icon"></i>
+            <h3>Emergency Dashboard</h3>
+            <p>Interactive Map & Live Alert System.</p>
+            <div class="tech-badges">
+                <span class="badge react">React 19</span>
+                <span class="badge react">TailwindCSS 4</span>
+                <span class="badge react">Zustand</span>
+                <span class="badge react">Framer Motion</span>
+                <span class="badge react">React-Leaflet</span>
+                <span class="badge react">TanStack Query</span>
+            </div>
+        </div>
+
+        <div class="node" id="backend" onclick="openModal('Central Processing Hub', 'fa-server', '#f59e0b', 'The core server. It exposes REST API endpoints, orchestrates async background tasks to constantly poll sources, handles Geopy reverse-geocoding, and pushes data over WebSockets.')">
+            <i class="fa-solid fa-server main-icon"></i>
+            <h3>Central Processing Hub</h3>
+            <p>Data router, APIs, and WebSockets.</p>
+            <div class="tech-badges">
+                <span class="badge python">FastAPI</span>
+                <span class="badge python">Python 3.10+</span>
+                <span class="badge python">WebSockets</span>
+                <span class="badge python">Geopy</span>
+                <span class="badge python">Uvicorn</span>
+            </div>
+        </div>
+
+        <div class="node" id="agent" onclick="openModal('AI Threat Analyst', 'fa-brain', '#a855f7', 'An autonomous LangChain agent. Triggered by disaster events, it calculates Haversine distances to the user and dynamically searches live news to filter out false positives.')">
+            <i class="fa-solid fa-brain main-icon"></i>
+            <h3>AI Threat Analyst</h3>
+            <p>LLM reasoning and Haversine guardrails.</p>
+            <div class="tech-badges">
+                <span class="badge ai">LangChain</span>
+                <span class="badge ai">Pydantic</span>
+                <span class="badge ai">Agentic AI</span>
+            </div>
+        </div>
+
+        <div class="node" id="external" onclick="openModal('Global Intelligence', 'fa-globe', '#ec4899', 'Cloud cognitive providers. We utilize HuggingFace Serverless endpoints to power our Qwen 72B reasoning model, alongside Tavily Search which acts as the scraping tool for the AI.')">
+            <i class="fa-solid fa-globe main-icon"></i>
+            <h3>Global Intelligence</h3>
+            <p>Heavy reasoning models and web search.</p>
+            <div class="tech-badges">
+                <span class="badge ai">HuggingFace API</span>
+                <span class="badge ai">Qwen 2.5 72B</span>
+                <span class="badge ai">Tavily Search API</span>
+            </div>
+        </div>
+        
+        <div class="node" id="feeds" onclick="openModal('Live Sensors', 'fa-satellite-dish', '#10b981', 'Authoritative disaster sources parsed continuously. The backend uses RSS feedparsers and async HTTP calls to retrieve new global events every 60 seconds.')">
+            <i class="fa-solid fa-satellite-dish main-icon"></i>
+            <h3>Live Sensors</h3>
+            <p>Official global databases (USGS, UN).</p>
+            <div class="tech-badges">
+                <span class="badge db">GeoJSON</span>
+                <span class="badge db">GDACS RSS</span>
+                <span class="badge db">ReliefWeb REST</span>
+                <span class="badge db">Feedparser</span>
+            </div>
+        </div>
+
+        <!-- Status Tracker -->
+        <div id="status"><i class="fa-solid fa-circle-notch fa-spin" id="status-icon"></i> <span id="status-text">Simulating...</span></div>
+
+        <!-- Overlay and Modal -->
+        <div class="overlay" id="overlay" onclick="closeModal()"></div>
+        <div id="modal">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <i id="modal-icon" class="fa-solid modal-icon"></i>
+            <h2 id="modal-title">Title</h2>
+            <p id="modal-desc">Description goes here.</p>
+        </div>
+    </div>
+
+    <script>
+        function openModal(title, iconClass, color, desc) {
+            const modal = document.getElementById('modal');
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            
+            const icon = document.getElementById('modal-icon');
+            icon.className = `fa-solid modal-icon ${iconClass}`;
+            icon.style.color = color;
+            
+            modal.style.borderColor = color;
+            document.getElementById('modal-title').style.color = color;
+            modal.style.boxShadow = `0 0 50px ${color}66`;
+            
+            modal.classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            document.getElementById('overlay').classList.remove('active');
+        }
+
+        function setStatus(text, color, iconClass) {
+            const status = document.getElementById('status');
+            const statusText = document.getElementById('status-text');
+            const statusIcon = document.getElementById('status-icon');
+            
+            statusText.innerText = text;
+            statusIcon.className = `fa-solid ${iconClass}`;
+            
+            status.style.color = color;
+            status.style.borderColor = color;
+            status.style.boxShadow = `0 0 20px ${color}66`;
+            status.classList.add('active');
+        }
+
+        function hideStatus() {
+            document.getElementById('status').classList.remove('active');
+        }
+
+        async function runSimulation() {
+            // Reset
+            document.querySelectorAll('.data-flow').forEach(f => f.classList.remove('active'));
+            document.querySelectorAll('.node').forEach(n => n.style.transform = 'scale(1)');
+            
+            // Step 1: Sensors pick up disaster
+            setStatus("1. GeoJSON Sensors detected an Earthquake!", "#10b981", "fa-satellite-dish fa-beat");
+            document.getElementById('feeds').style.transform = 'scale(1.05)';
+            document.getElementById('flow-sensors-server').classList.add('active');
+            
+            await new Promise(r => setTimeout(r, 2500));
+            
+            // Step 2: Server processes it
+            document.getElementById('feeds').style.transform = 'scale(1)';
+            setStatus("2. FastAPI Hub routes coordinates to AI...", "#f59e0b", "fa-server fa-beat");
+            document.getElementById('backend').style.transform = 'scale(1.05)';
+            document.getElementById('flow-server-ai').classList.add('active');
+
+            await new Promise(r => setTimeout(r, 2500));
+
+            // Step 3: AI checks intel
+            document.getElementById('backend').style.transform = 'scale(1)';
+            setStatus("3. LangChain Analyst cross-references live news...", "#a855f7", "fa-brain fa-pulse");
+            document.getElementById('agent').style.transform = 'scale(1.05)';
+            document.getElementById('external').style.transform = 'scale(1.05)';
+            document.getElementById('flow-ai-intel').classList.add('active');
+
+            await new Promise(r => setTimeout(r, 3000));
+
+            // Step 4: Alerting User
+            document.getElementById('agent').style.transform = 'scale(1)';
+            document.getElementById('external').style.transform = 'scale(1)';
+            setStatus("4. Threat Confirmed! Alerting React Dashboard via WebSockets!", "#ef4444", "fa-bell fa-shake");
+            document.getElementById('frontend').style.transform = 'scale(1.05)';
+            document.getElementById('flow-server-user').classList.add('active');
+
+            await new Promise(r => setTimeout(r, 3000));
+
+            // Done
+            document.getElementById('frontend').style.transform = 'scale(1)';
+            document.querySelectorAll('.data-flow').forEach(f => f.classList.remove('active'));
+            setStatus("Simulation Complete. User Safe.", "#3b82f6", "fa-shield-halved");
+            
+            await new Promise(r => setTimeout(r, 3000));
+            hideStatus();
+        }
+    </script>
+</body>
+</html>

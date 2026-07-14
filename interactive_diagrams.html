@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DisasterWatch - Interactive Architecture</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            padding: 20px 40px;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .logo {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            margin-right: 20px;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #f87171, #fca5a5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .tabs {
+            display: flex;
+            gap: 15px;
+            padding: 20px 40px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: rgba(51, 65, 85, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .tab:hover, .tab.active {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+        .content {
+            flex-grow: 1;
+            padding: 20px 40px;
+            display: flex;
+            gap: 40px;
+            overflow: hidden;
+            padding-bottom: 40px;
+        }
+        .diagram-container {
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: auto;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .diagram {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+        .diagram.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .info-panel {
+            width: 350px;
+            background: rgba(30, 41, 59, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 16px;
+            padding: 30px;
+            display: none;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.1);
+        }
+        .info-panel.active {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* Mermaid styling overrides */
+        .node:hover {
+            cursor: pointer;
+            filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.8));
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="logo.png" alt="Logo" class="logo">
+        <h1>DisasterWatch System Architecture</h1>
+    </header>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('arch')">System Architecture</div>
+        <div class="tab" onclick="switchTab('usecase')">Use Cases</div>
+    </div>
+
+    <div class="content">
+        <div class="diagram-container">
+            <div id="arch" class="diagram active">
+                <div class="mermaid">
+%%{init: {'theme': 'dark', 'themeVariables': { 'primaryColor': '#1e293b', 'primaryTextColor': '#fff', 'primaryBorderColor': '#ef4444', 'lineColor': '#94a3b8', 'secondaryColor': '#0f172a', 'tertiaryColor': '#334155'}}}%%
+flowchart TD
+    subgraph Frontend["Frontend Client (React 18 / Vite)"]
+        UI["UI & 3D Cards (Vanilla CSS)"]:::clickable
+        State["Zustand State Management"]:::clickable
+        Map["Interactive Map (React-Leaflet)"]:::clickable
+        Query["Data Fetching (TanStack)"]:::clickable
+    end
+
+    subgraph Backend["Backend Server (FastAPI)"]
+        REST["REST API Endpoints"]:::clickable
+        WS["WebSocket Channels"]:::clickable
+        Tasks["Async Background Tasks"]:::clickable
+        Cache["In-Memory TTL Cache"]:::clickable
+        Agent["LangChain Agentic AI Pipeline"]:::clickable
+        Guard["Data Validation & Filtering"]:::clickable
+    end
+
+    subgraph External["External APIs"]
+        LLM["HuggingFace (Qwen 72B)"]:::clickable
+        Search["Tavily Search API"]:::clickable
+        Feeds["GDACS, ReliefWeb"]:::clickable
+        Geo["Geopy / Nominatim"]:::clickable
+    end
+
+    Query -- "HTTP GET" --> REST
+    Map -- "WebSocket" --> WS
+    UI -- "WebSocket (AI Streaming)" --> WS
+    REST --- Cache
+    WS --- Agent
+    Agent --- Guard
+    Tasks --- Cache
+    Tasks -- "Poll 60s" --> Feeds
+    REST -- "Reverse Geocoding" --> Geo
+    Agent -- "Web Search" --> Search
+    Agent -- "LLM Reasoning" --> LLM
+    Guard -- "Haversine Dist" --> Cache
+    
+    classDef clickable fill:#1e293b,stroke:#ef4444,stroke-width:2px,color:#fff,cursor:pointer;
+                </div>
+            </div>
+            
+            <div id="usecase" class="diagram">
+                <div class="mermaid">
+%%{init: {'theme': 'dark', 'themeVariables': { 'primaryColor': '#334155', 'primaryTextColor': '#fff', 'primaryBorderColor': '#ef4444', 'lineColor': '#94a3b8'}}}%%
+flowchart LR
+    User((User)):::actor
+    System((Worker)):::actor
+
+    subgraph DisasterWatch["DisasterWatch Platform Use Cases"]
+        UC1([View Live Map]):::clickable
+        UC2([Receive Alerts]):::clickable
+        UC3([Request AI Scan]):::clickable
+        UC4([View AI Stream]):::clickable
+        UC5([Aggregate Feeds]):::clickable
+        UC6([Validate Threats]):::clickable
+    end
+
+    User --> UC1
+    User --> UC2
+    User --> UC3
+    User --> UC4
+    System --> UC5
+    System --> UC6
+    UC3 -.->|Triggers| UC4
+    UC5 -.->|Passes to| UC6
+    
+    classDef clickable fill:#1e293b,stroke:#ef4444,stroke-width:2px,color:#fff,cursor:pointer;
+    classDef actor fill:#0f172a,stroke:#3b82f6,stroke-width:2px,color:#fff;
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel" id="infoPanel">
+            <h2 id="infoTitle" style="color: #ef4444; margin-top:0;">Interactive Component</h2>
+            <p id="infoDesc">Select any highlighted module in the diagram to view its architectural details and responsibilities.</p>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, securityLevel: 'loose' });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.diagram').forEach(d => d.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            closeInfo();
+        }
+
+        const descriptions = {
+            "UI & 3D Cards": "Utilizes Framer Motion and glassmorphism styling for an immersive 3D threat assessment interface.",
+            "Zustand State Management": "Lightweight client state for Map location, User Coordinates, and active alerts.",
+            "Interactive Map": "Renders real-time global disasters on CARTO Dark Matter tiles.",
+            "Data Fetching": "Handles REST caching and background polling.",
+            "REST API Endpoints": "FastAPI endpoints for fetching historical data and reverse geocoding.",
+            "WebSocket Channels": "Bi-directional WSS streams for live disaster feeds and real-time AI thought processing.",
+            "Async Background Tasks": "Python asyncio tasks that poll remote RSS and GeoJSON feeds every 60 seconds.",
+            "In-Memory TTL Cache": "Stores aggregated, deduplicated disaster events to ensure ultra-fast REST lookups.",
+            "LangChain Agentic AI Pipeline": "Orchestrates the Qwen 72B model alongside search tools for localized threat intelligence.",
+            "Data Validation & Filtering": "Custom Python guards that intercept LLM payloads, verify geographical distances (Haversine), and strip false positives.",
+            "HuggingFace": "The core intelligence engine reasoning over live search data to assess risk.",
+            "Tavily Search API": "Scrapes live government websites and local news instantly for the AI context.",
+            "GDACS, ReliefWeb": "Authoritative global humanitarian data endpoints.",
+            "Geopy": "Translates raw GPS coordinates into human-readable city names.",
+            "View Live Map": "Users explore global active emergencies visually.",
+            "Receive Alerts": "Background proximity calculations trigger browser alarms if danger is near.",
+            "Request AI Scan": "Users trigger the LangChain agent for their specific region.",
+            "View AI Stream": "WebSockets push the step-by-step reasoning of the Agent to the UI.",
+            "Aggregate Feeds": "Server continuously ingests new disaster markers.",
+            "Validate Threats": "Server runs heuristic checks on incoming threats."
+        };
+
+        function showInfo(title) {
+            const panel = document.getElementById('infoPanel');
+            const titleEl = document.getElementById('infoTitle');
+            const descEl = document.getElementById('infoDesc');
+            
+            // Clean up mermaid IDs if present
+            const cleanTitle = title.replace(/<[^>]*>?/gm, '').trim();
+            
+            let matchedDesc = "Detailed information for this component.";
+            for (const key in descriptions) {
+                if (cleanTitle.includes(key)) {
+                    matchedDesc = descriptions[key];
+                    break;
+                }
+            }
+
+            titleEl.textContent = cleanTitle;
+            descEl.textContent = matchedDesc;
+            panel.classList.add('active');
+        }
+
+        function closeInfo() {
+            document.getElementById('infoPanel').classList.remove('active');
+        }
+
+        // Add event listeners to mermaid nodes once rendered
+        setInterval(() => {
+            document.querySelectorAll('.node').forEach(node => {
+                if (!node.hasAttribute('data-interactive')) {
+                    node.setAttribute('data-interactive', 'true');
+                    node.addEventListener('click', function() {
+                        const text = this.querySelector('.nodeLabel').textContent;
+                        showInfo(text);
+                    });
+                }
+            });
+        }, 1000);
+    </script>
+</body>
+</html>

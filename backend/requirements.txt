@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+pydantic>=2.0
+pydantic-settings
+python-dotenv
+httpx
+aiohttp
+geopy
+langchain
+langchain-huggingface
+langchain-community
+huggingface-hub
+tavily-python
+feedparser
+websockets
